@@ -162,6 +162,9 @@ const ADULT_CDNS = [
 
 // Sex shops and fan/feet sites the big lists miss.
 const ADULT_EXTRA_DOMAINS = [
+  // A site with a number in its name that Cloudflare Family does not flag. The other numbers are a guess (mirrors);
+  // plain hosts so that DNS-only devices block them too.
+  ...Array.from({ length: 99 }, (_, i) => `ydking${i + 1}.com`),
   'lovehoney.com', 'lovehoney.co.uk', 'adameve.com', 'annsummers.com', 'edenfantasys.com', 'babeland.com', 'lelo.com', 'womanizer.com',
   'bellesa.co', 'noodlemagazine.com', 'wikifeet.com', 'wikifeetx.com', 'feetfinder.com', 'fanvue.com', 'fapello.su', 'thotslife.com',
   'hotscope.tv', 'celebjihad.com', 'thefappening.pro', 'aznude.com', 'mrskin.com', 'cfake.com', 'nudecelebsforfree.com', 'ancensored.com',
