@@ -407,15 +407,17 @@ test('social apps: adult-post labels are caught, normal posts are not', () => {
   for (const t of ['Home', 'Ages 18-25 survey', 'Grace for Christian men', 'nsfwlegend']) assert.ok(!re.test(t), t);
 });
 
-test('shorts and reels: on by default, browser paths blocked, apps and DNS stay open, off needs the partner', () => {
-  const p = defaultPolicy();
+test('shorts and reels: off by default; when on, browser paths blocked, apps and DNS stay open, off needs the partner', () => {
+  assert.equal(defaultPolicy().categories.shorts, undefined, 'off by default');
+  assert.equal(matchUrl(compile(defaultPolicy()), 'https://www.youtube.com/shorts/abc', now), null);
+  const p = { ...defaultPolicy(), categories: { ...defaultPolicy().categories, shorts: true } };
   const c = compile(p);
   for (const u of ['https://www.youtube.com/shorts/abc', 'https://m.youtube.com/shorts/abc', 'https://www.instagram.com/reels/xyz/', 'https://www.instagram.com/reel/xyz', 'https://m.facebook.com/reel/123'])
     assert.equal(matchUrl(c, u, now)?.rule, 'cat:shorts', u);
   assert.equal(matchUrl(c, 'https://www.youtube.com/watch?v=abc', now), null);
   assert.equal(matchDomain(c, 'www.youtube.com', now), null, 'DNS never blocks all of YouTube for this');
-  assert.equal(settle({ ...p, categories: { adult: true } }).categories.shorts, true, 'old policies get it once');
-  assert.equal(settle({ ...p, categories: { shorts: false } }).categories.shorts, false, 'off stays off');
+  assert.equal(settle({ ...p, categories: { adult: true } }).categories.shorts, undefined, 'old policies are not given it');
+  assert.equal(settle({ ...p, categories: { shorts: true } }).categories.shorts, true, 'on stays on');
   assert.equal(applyEdit(p, { ...p, categories: { ...p.categories, shorts: false } }, now).status, 'needs-partner');
   // In-app players, by screen markers from the catalog.
   const yt = c.androidGuard.shorts['com.google.android.youtube'];

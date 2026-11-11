@@ -80,7 +80,7 @@ export function defaultPolicy() {
   return {
     v: 1,
     updatedAt: 0,
-    categories: { adult: true, bypass: true, media: true, shorts: true },
+    categories: { adult: true, bypass: true, media: true },
     blocks: [],
     allow: [],
     lists: [],
@@ -632,8 +632,6 @@ export const YOUTUBE_HEADER_RULE = {
  */
 export function migrate(policy, now = Date.now()) {
   const l = policy?.lock;
-  // Shorts and Reels came later and is on by default: older policies get it once (off stays off).
-  if (policy?.categories && !('shorts' in policy.categories)) policy = { ...policy, categories: { ...policy.categories, shorts: true } };
   if (l?.type === 'partner' || (l?.type === 'until' && l.until > now)) return policy;
   return { ...policy, lock: { type: 'partner' } };
 }
