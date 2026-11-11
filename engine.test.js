@@ -371,9 +371,12 @@ test('media category: wallpapers, AI companions, people in image search; always 
   const c = compile(base());
   assert.ok(compile({ ...base(), categories: {} }).rules.some((r) => r.id === 'cat:media'), 'core: cannot be turned off');
   for (const u of ['https://www.shutterstock.com/search/woman', 'https://www.pexels.com/search/beach%20girl/', 'https://pixabay.com/images/search/woman/',
-    'https://wallhaven.cc/', 'https://www.pinterest.co.uk/pin/1', 'https://character.ai/', 'https://civitai.com/models'])
+    'https://wallhaven.cc/', 'https://www.pinterest.co.uk/pin/1', 'https://character.ai/', 'https://civitai.com/models',
+    'https://openverse.org/search/image?q=tree', 'https://www.flickriver.com/', 'https://fist.toolforge.org/', 'https://picryl.com/', 'https://prnt.sc/abc',
+    'https://en.wikipedia.org/w/index.php?search=tree&ns6=1', 'https://en.wiktionary.org/w/index.php?search=tree&profile=images'])
     assert.ok(matchUrl(c, u, now), u);
-  for (const u of ['https://pixabay.com/', 'https://www.pexels.com/search/office/', 'https://images.pexels.com/photos/1.jpeg', 'https://unsplash.com/s/photos/laptop'])
+  for (const u of ['https://pixabay.com/', 'https://www.pexels.com/search/office/', 'https://images.pexels.com/photos/1.jpeg', 'https://unsplash.com/s/photos/laptop',
+    'https://en.wikipedia.org/wiki/Tree', 'https://en.wikipedia.org/w/index.php?search=tree', 'https://upload.wikimedia.org/wikipedia/commons/a/a1/Tree.jpg'])
     assert.equal(matchUrl(c, u, now), null, `stock sites stay open for things: ${u}`);
   assert.ok(matchUrl(c, 'https://www.google.com/search?q=girl+at+beach&udm=2', now), 'Google Images');
   assert.ok(matchUrl(c, 'https://www.bing.com/images/search?q=actress', now), 'Bing Images');

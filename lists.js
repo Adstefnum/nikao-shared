@@ -349,11 +349,29 @@ const MEDIA_DOMAINS = [
   'presearch.com', 'mojeek.com', 'search.marginalia.nu', 'startpage.com', 'yep.com', 'gibiru.com', 'metager.org', '4get.ca', 'search.ononoki.org', 'priv.au', 'etsi.me', 'paulgo.io', 'searx.be', 'searx.tiekoetter.com', 'search.sapti.me', 'romantic.ai', 'eva-ai.com', 'secret.ai', 'risuai.xyz', 'backyard.ai', 'tavernai.net',
   // Streaming categories built around bodies.
   'twitch.tv/directory/category/pools-hot-tubs-and-beaches', 'twitch.tv/directory/category/pools-hot-tubs-and-bikinis',
-  'wikipedia.org/*Special:MediaSearch*', 'wikipedia.org/*Special:Search*media*',
+  // File search on Wikipedia and its sister wikis shows Commons files (ns6 = the File namespace).
+  ...['wikipedia.org', 'wiktionary.org', 'wikimedia.org', 'wikidata.org', 'mediawiki.org', 'wikiversity.org', 'wikibooks.org', 'wikivoyage.org',
+    'wikisource.org', 'wikiquote.org', 'wikinews.org'].flatMap((h) => [`${h}/*Special:MediaSearch*`, `${h}/*Special:Search*media*`, `${h}/*ns6=1*`, `${h}/*profile=images*`]),
+  // Other doors to Commons and Flickr: browsers, tools, Creative Commons search, public-domain copies.
+  'wikiview.net', 'toolforge.org', 'wmflabs.org', 'wmcloud.org', 'openverse.org', 'search.creativecommons.org', 'wordpress.org/openverse',
+  'flickriver.com', 'flickrhivemind.net', 'fluidr.com', 'lurvely.com', 'picssr.com', 'compfight.com', 'photopin.com', 'everystockphoto.com',
+  'visualhunt.com', 'foter.com', 'picryl.com', 'getarchive.net', 'snappygoat.com', 'pxhere.com', 'publicdomainpictures.net', 'pickpik.com',
+  'piqsels.com', 'hippopx.com', 'pikist.com', 'pikrepo.com',
   // photo communities and image hosts
   'flickr.com', 'staticflickr.com', 'flic.kr', '500px.com', 'smugmug.com', 'photobucket.com', 'imagebam.com', 'imagevenue.com', 'pixhost.to',
   'postimg.cc', 'postimages.org', 'ibb.co', 'imgbb.com', 'imgbox.com', 'imagetwist.com', 'turboimagehost.com', 'imx.to', 'imgur.com', 'imgur.io',
   'giphy.com', 'tenor.com', 'vsco.co', 'we-heart-it.com', 'weheartit.com',
+  'ipernity.com', 'pbase.com', 'zenfolio.com', 'photo.net', '1x.com', 'youpic.com', 'viewbug.com', 'fotki.com', '35photo.pro', 'photosight.ru',
+  'fotocommunity.de', 'fotocommunity.com', 'model-kartei.de', 'purpleport.com', 'gurushots.com', 'pixelfed.social', 'picturepush.com',
+  'slickpic.com', 'dropshots.com', 'cara.app', 'newgrounds.com', 'itaku.ee', 'zerochan.net',
+  'imageshack.com', 'imgpile.com', 'pixeldrain.com', 'catbox.moe', 'imgchest.com', 'lensdump.com', 'freeimage.host', 'imageban.ru', 'fastpic.org',
+  'radikal.host', 'prnt.sc', 'imgsrc.ru', 'jpg5.su', 'gifer.com', 'makeagif.com', 'gifbin.com', 'tumgir.com',
+  // Open archives, video sites with a filter the user can turn off, art archives (fine-art nudes) and meme feeds.
+  // A block on vimeo.com and dailymotion.com also stops their players on other sites.
+  'archive.org', 'vimeo.com', 'dailymotion.com', 'ok.ru', 'vk.com/video', 'veoh.com', 'coub.com', 'bitchute.com', 'odysee.com', 'rumble.com',
+  'kick.com', 'sepiasearch.org', 'wikiart.org', 'artvee.com', 'europeana.eu', 'artsandculture.google.com', '9gag.com', 'ifunny.co', 'imgflip.com',
+  // more soundboards (see above)
+  'tuna.voicemod.net', 'blerp.com', 'soundboardguy.com', 'jayuzumi.com', 'soundbuttons.net', 'memesoundboard.com',
   'pinterest.de', 'pinterest.fr', 'pinterest.es', 'pinterest.it', 'pinterest.com.mx', 'pinterest.jp', 'pinterest.ph', 'pinterest.nz', 'pinterest.ie',
   'pinterest.at', 'pinterest.ch', 'pinterest.pt', 'pinterest.cl', 'pinterest.co.kr', 'pinterest.se', 'pinterest.dk', 'pinterest.nl', 'pinimg.com',
   'pin.it', 'tumblr.com', 'deviantart.com', 'deviantart.net', 'fav.me', 'artstation.com', 'pixiv.net', 'behance.net', 'dribbble.com/shots/*girl*',
