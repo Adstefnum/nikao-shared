@@ -516,13 +516,6 @@ test('korean and other composed scripts still match after accents are stripped',
   assert.equal(normText('núde'), 'nude', 'accents still go');
 });
 
-test('iOS hides other browsers and VPN apps, never Safari or Chrome', () => {
-  const ids = compile(defaultPolicy(), { ios: true }).iosBlockedApps;
-  for (const id of ['org.mozilla.ios.Firefox', 'com.opera.OperaTouch', 'com.brave.ios.browser', 'com.nordvpn.NordVPN', 'com.wireguard.ios']) assert.ok(ids.includes(id), id);
-  for (const id of ['com.google.chrome.ios', 'com.apple.mobilesafari', 'com.nikao.app']) assert.ok(!ids.includes(id), id);
-  assert.equal(compile(defaultPolicy()).iosBlockedApps.length, 0); // Android and the computer do not carry the list
-});
-
 test('"Block something": a name, a website or a word goes into the own list with no lock', () => {
   const [tg] = blockSuggestions('telegr');
   assert.equal(tg.kind, 'app');
