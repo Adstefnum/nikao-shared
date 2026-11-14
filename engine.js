@@ -5,7 +5,7 @@
 // The compiled form uses only regex syntax valid in both JS and Java, because the
 // Android services (Kotlin) consume the same JSON.
 
-import { KEYWORD_FREE_HOSTS, RESULT_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, IOS_APPS, LIST_PRESETS, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, DOH_RESOLVERS, UPSTREAMS } from './lists.js';
+import { KEYWORD_FREE_HOSTS, RESULT_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, IOS_APPS, KNOWN_APPS, LIST_PRESETS, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, DOH_RESOLVERS, UPSTREAMS } from './lists.js';
 
 /**
  * @typedef {{ days: number[], start: string, end: string }} Window  days: 0=Sun..6=Sat, "HH:MM"
@@ -35,7 +35,7 @@ import { KEYWORD_FREE_HOSTS, RESULT_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, CATE
  * it in with useCatalog(), so new sites, words, apps and browser ids reach phones,
  * computers and routers with a relay deploy instead of an app release.
  */
-export const CATALOG = { KEYWORD_FREE_HOSTS, RESULT_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, ANDROID_BROWSERS, IOS_APPS, ANDROID_GUARD, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, UPSTREAMS, LIST_PRESETS };
+export const CATALOG = { KNOWN_APPS, KEYWORD_FREE_HOSTS, RESULT_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, ANDROID_BROWSERS, IOS_APPS, ANDROID_GUARD, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, UPSTREAMS, LIST_PRESETS };
 
 /**
  * Admin-managed lists for everyone, kept in the relay's redis and served with the
@@ -111,6 +111,32 @@ export function enforce(p) {
   for (const k of CORE.categories) out.categories[k] = true;
   for (const k of CORE.flags) out[k] = true;
   return out;
+}
+
+/** The person's own list: one block, filled from "Block something" and the phone's "Block this" tile. */
+export const MY_LIST = 'onthego';
+
+/**
+ * What a typed text can block, best first: known apps by name (name, logo, all ids),
+ * then the text itself as a website (it has a dot) or as a word (3 letters or more).
+ * Empty text gives every known app.
+ * @returns {{ kind: 'app' | 'site' | 'word', name: string, apps: string[], sites: string[], keywords: string[] }[]}
+ */
+export function blockSuggestions(text) {
+  const t = String(text ?? '').trim().toLowerCase();
+  const out = KNOWN_APPS.filter((a) => a.name.toLowerCase().includes(t)).map((a) => ({ kind: 'app', name: a.name, apps: [...a.android, ...a.ios], sites: a.sites, keywords: [] }));
+  const host = t.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '');
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/.test(host)) out.push({ kind: 'site', name: host, apps: [], sites: [host], keywords: [] });
+  else if (t.length >= 3 && !out.some((a) => a.name.toLowerCase() === t)) out.push({ kind: 'word', name: t, apps: [], sites: [], keywords: [t] });
+  return out;
+}
+
+/** The policy with the entry in the person's own list. Only adds, so it is a tightening and applies at once. */
+export function addToMyList(policy, entry) {
+  const old = policy.blocks.find((b) => b.id === MY_LIST) ?? newBlock('My list', { id: MY_LIST });
+  const both = (a, b) => [...new Set([...a, ...(b ?? [])])];
+  const b = { ...old, enabled: true, pausedUntil: 0, apps: both(old.apps, entry.apps), sites: both(old.sites, entry.sites), keywords: both(old.keywords, entry.keywords) };
+  return { ...policy, blocks: [...policy.blocks.filter((x) => x.id !== MY_LIST), b] };
 }
 
 /** @returns {Block} */
@@ -677,4 +703,4 @@ export function applyEdit(prev, next, now = Date.now(), proof = {}) {
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*';
 export const randomText = (n) => Array.from({ length: n }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
 
-export { ANDROID_BROWSERS, CATEGORIES, CATEGORY_LISTS, LIST_PRESETS, SAFE_SEARCH, YOUTUBE_HOSTS, DOH_RESOLVERS, UPSTREAMS };
+export { ANDROID_BROWSERS, KNOWN_APPS, CATEGORIES, CATEGORY_LISTS, LIST_PRESETS, SAFE_SEARCH, YOUTUBE_HOSTS, DOH_RESOLVERS, UPSTREAMS };
