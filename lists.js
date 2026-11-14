@@ -758,6 +758,52 @@ export const INSTALL_GUARD = {
 };
 
 /**
+ * Apps a person can block by name: "Block something" shows the name and the logo, and adds
+ * the Android ids, the iPhone ids and the web addresses together. Ids checked against the
+ * App Store and the Play Store (2026-11). The first site also gives the logo.
+ */
+export const KNOWN_APPS = [
+  { name: 'Telegram', android: ['org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram'], ios: ['ph.telegra.Telegraph'], sites: ['telegram.org', 't.me', 'telegram.me'] },
+  { name: 'WhatsApp', android: ['com.whatsapp', 'com.whatsapp.w4b'], ios: ['net.whatsapp.WhatsApp'], sites: ['whatsapp.com', 'whatsapp.net'] },
+  { name: 'Instagram', android: ['com.instagram.android', 'com.instagram.lite'], ios: ['com.burbn.instagram'], sites: ['instagram.com', 'cdninstagram.com'] },
+  { name: 'TikTok', android: ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.zhiliaoapp.musically.go'], ios: ['com.zhiliaoapp.musically'], sites: ['tiktok.com', 'tiktokv.com', 'tiktokcdn.com'] },
+  { name: 'Snapchat', android: ['com.snapchat.android'], ios: ['com.toyopagroup.picaboo'], sites: ['snapchat.com'] },
+  { name: 'X (Twitter)', android: ['com.twitter.android', 'com.twitter.android.lite'], ios: ['com.atebits.Tweetie2'], sites: ['x.com', 'twitter.com', 'twimg.com'] },
+  { name: 'Facebook', android: ['com.facebook.katana', 'com.facebook.lite'], ios: ['com.facebook.Facebook'], sites: ['facebook.com', 'fb.com', 'fbcdn.net'] },
+  { name: 'Messenger', android: ['com.facebook.orca', 'com.facebook.mlite'], ios: ['com.facebook.Messenger'], sites: ['messenger.com'] },
+  { name: 'Reddit', android: ['com.reddit.frontpage'], ios: ['com.reddit.Reddit'], sites: ['reddit.com', 'redd.it', 'redditmedia.com'] },
+  { name: 'Discord', android: ['com.discord'], ios: ['com.hammerandchisel.discord'], sites: ['discord.com', 'discord.gg', 'discordapp.com'] },
+  { name: 'YouTube', android: ['com.google.android.youtube'], ios: ['com.google.ios.youtube'], sites: ['youtube.com', 'youtu.be'] },
+  { name: 'Twitch', android: ['tv.twitch.android.app'], ios: ['tv.twitch'], sites: ['twitch.tv'] },
+  { name: 'Pinterest', android: ['com.pinterest'], ios: ['pinterest'], sites: ['pinterest.com', 'pinimg.com'] },
+  { name: 'Tumblr', android: ['com.tumblr'], ios: ['com.tumblr.tumblr'], sites: ['tumblr.com'] },
+  { name: 'Threads', android: ['com.instagram.barcelona'], ios: ['com.burbn.barcelona'], sites: ['threads.net', 'threads.com'] },
+  { name: 'Bluesky', android: ['xyz.blueskyweb.app'], ios: ['xyz.blueskyweb.app'], sites: ['bsky.app'] },
+  { name: 'LinkedIn', android: ['com.linkedin.android'], ios: ['com.linkedin.LinkedIn'], sites: ['linkedin.com'] },
+  { name: 'Quora', android: ['com.quora.android'], ios: ['com.quora.app.mobile'], sites: ['quora.com'] },
+  { name: 'Signal', android: ['org.thoughtcrime.securesms'], ios: ['org.whispersystems.signal'], sites: ['signal.org'] },
+  { name: 'WeChat', android: ['com.tencent.mm'], ios: ['com.tencent.xin'], sites: ['wechat.com'] },
+  { name: 'Likee', android: ['video.like'], ios: ['video.like'], sites: ['likee.video'] },
+  { name: 'BeReal', android: ['com.bereal.ft'], ios: ['AlexisBarreyat.BeReal'], sites: ['bereal.com'] },
+  { name: 'Netflix', android: ['com.netflix.mediaclient'], ios: ['com.netflix.Netflix'], sites: ['netflix.com'] },
+  { name: 'Prime Video', android: ['com.amazon.avod.thirdpartyclient'], ios: ['com.amazon.aiv.AIVApp'], sites: ['primevideo.com'] },
+  { name: 'Disney+', android: ['com.disney.disneyplus'], ios: ['com.disney.disneyplus'], sites: ['disneyplus.com'] },
+  { name: 'Tinder', android: ['com.tinder'], ios: ['com.cardify.tinder'], sites: ['tinder.com'] },
+  { name: 'Bumble', android: ['com.bumble.app'], ios: ['com.moxco.bumble'], sites: ['bumble.com'] },
+  { name: 'Hinge', android: ['co.hinge.app'], ios: ['co.hinge.mobile.ios'], sites: ['hinge.co'] },
+  { name: 'Character.AI', android: ['ai.character.app'], ios: ['ai.character.app'], sites: ['character.ai'] },
+  { name: 'ChatGPT', android: ['com.openai.chatgpt'], ios: ['com.openai.chat'], sites: ['chatgpt.com', 'chat.openai.com'] },
+  { name: 'Roblox', android: ['com.roblox.client'], ios: ['com.roblox.robloxmobile'], sites: ['roblox.com'] },
+  { name: 'Fortnite', android: ['com.epicgames.fortnite'], ios: ['com.epicgames.FortniteGame'], sites: ['fortnite.com'] },
+  { name: 'Call of Duty Mobile', android: ['com.activision.callofduty.shooter'], ios: ['com.activision.callofduty.shooter'], sites: ['callofduty.com'] },
+  { name: 'PUBG Mobile', android: ['com.tencent.ig'], ios: ['com.tencent.ig'], sites: ['pubgmobile.com'] },
+  { name: 'Free Fire', android: ['com.dts.freefireth', 'com.dts.freefiremax'], ios: ['com.dts.freefireth'], sites: ['ff.garena.com'] },
+  { name: 'Clash of Clans', android: ['com.supercell.clashofclans'], ios: ['com.supercell.magic'], sites: ['clashofclans.com'] },
+  { name: 'Brawl Stars', android: ['com.supercell.brawlstars'], ios: ['com.supercell.laser'], sites: ['brawlstars.com'] },
+  { name: 'Candy Crush', android: ['com.king.candycrushsaga'], ios: ['com.midasplayer.apps.candycrushsaga'], sites: ['candycrushsaga.com'] },
+];
+
+/**
  * Lists that come with a category: on by default, nothing for the user to add.
  * ponytail: HaGeZi gambling (~630k) is too big for phones, so it stays an opt-in preset.
  */

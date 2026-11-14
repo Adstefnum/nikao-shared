@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applyEdit, compile, defaultPolicy, frozenRule, loosenings, matchApp, matchDomain, matchText, matchTitle, matchUrl,
+  addToMyList, applyEdit, blockSuggestions, compile, defaultPolicy, frozenRule, loosenings, matchApp, matchDomain, matchText, matchTitle, matchUrl,
   dnrRules, installWindow, listUrls, markerHit, newBlock, parseBulk, parseSite, ruleActive, settle, SELF_DELAY_MS,
 } from './engine.js';
 
@@ -514,4 +514,22 @@ test('korean and other composed scripts still match after accents are stripped',
   const c = compile(defaultPolicy());
   assert.ok(matchUrl(c, 'https://www.google.com/search?q=' + encodeURIComponent('야동')), 'korean');
   assert.equal(normText('núde'), 'nude', 'accents still go');
+});
+
+test('"Block something": a name, a website or a word goes into the own list with no lock', () => {
+  const [tg] = blockSuggestions('telegr');
+  assert.equal(tg.kind, 'app');
+  assert.ok(tg.apps.includes('org.telegram.messenger') && tg.apps.includes('ph.telegra.Telegraph') && tg.sites.includes('t.me'));
+  assert.deepEqual(blockSuggestions('https://www.Example.com/').map((s) => [s.kind, s.name]), [['site', 'example.com']]);
+  assert.deepEqual(blockSuggestions('soundboard').map((s) => s.kind), ['word']);
+  assert.deepEqual(blockSuggestions('ab'), []); // too short for a word
+  assert.ok(blockSuggestions('').length > 30);
+
+  const p = defaultPolicy();
+  const next = addToMyList(addToMyList(p, tg), blockSuggestions('example.com')[0]);
+  assert.equal(next.blocks.length, 1); // one list, however many entries
+  assert.equal(loosenings(p, next).length, 0);
+  const c = compile(next);
+  assert.ok(matchApp(c, 'org.telegram.messenger') && matchDomain(c, 'example.com') && matchDomain(c, 't.me'));
+  assert.equal(addToMyList(next, tg).blocks[0].apps.length, next.blocks[0].apps.length); // no doubles
 });
