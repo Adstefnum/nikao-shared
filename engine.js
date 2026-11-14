@@ -5,7 +5,7 @@
 // The compiled form uses only regex syntax valid in both JS and Java, because the
 // Android services (Kotlin) consume the same JSON.
 
-import { KEYWORD_FREE_HOSTS, RESULT_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, LIST_PRESETS, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, DOH_RESOLVERS, UPSTREAMS } from './lists.js';
+import { KEYWORD_FREE_HOSTS, RESULT_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, IOS_APPS, LIST_PRESETS, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, DOH_RESOLVERS, UPSTREAMS } from './lists.js';
 
 /**
  * @typedef {{ days: number[], start: string, end: string }} Window  days: 0=Sun..6=Sat, "HH:MM"
@@ -35,7 +35,7 @@ import { KEYWORD_FREE_HOSTS, RESULT_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, CATE
  * it in with useCatalog(), so new sites, words, apps and browser ids reach phones,
  * computers and routers with a relay deploy instead of an app release.
  */
-export const CATALOG = { KEYWORD_FREE_HOSTS, RESULT_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, UPSTREAMS, LIST_PRESETS };
+export const CATALOG = { KEYWORD_FREE_HOSTS, RESULT_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, ANDROID_BROWSERS, IOS_APPS, ANDROID_GUARD, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, UPSTREAMS, LIST_PRESETS };
 
 /**
  * Admin-managed lists for everyone, kept in the relay's redis and served with the
@@ -242,7 +242,7 @@ export const listUrls = (policy) =>
 
 /**
  * @param {Policy} policy
- * @param {{ listDomains?: string[], alwaysAllow?: string[] }} [extra]
+ * @param {{ listDomains?: string[], alwaysAllow?: string[], ios?: boolean }} [extra]
  *   listDomains: domains fetched from subscribed lists; alwaysAllow: hosts the
  *   enforcer itself needs (sync relay, upstream resolver).
  */
@@ -314,6 +314,8 @@ export function compile(policy, extra = {}) {
     guardInstalls: !!policy.guardInstalls,
     strict: !!policy.strict,
     browsers: ANDROID_BROWSERS,
+    // iOS only (extra.ios): bundle ids the phone hides. Browsers other than Safari and Chrome, and VPN apps.
+    iosBlockedApps: extra.ios ? [...(policy.blockUnsupportedBrowsers ? IOS_APPS.browsers : []), ...(policy.blockBypass ? IOS_APPS.vpns : [])] : [],
     // Smart store: store pages for bypass apps and for apps in blocked categories close;
     // other new installs wait for an install window (opened through the lock).
     androidGuard: { ...ANDROID_GUARD, storeWords: storeWords(policy), blockPrivate: policy.privateTabs ? [] : ANDROID_GUARD.blockPrivate },
