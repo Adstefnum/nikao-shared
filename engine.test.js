@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  domainIn,
   addToMyList, applyEdit, blockSuggestions, compile, defaultPolicy, frozenRule, loosenings, matchApp, matchDomain, matchText, matchTitle, matchUrl,
   dnrRules, installWindow, listUrls, markerHit, newBlock, pageCheckHost, pageHit, parseBulk, parseSite, ruleActive, settle, SELF_DELAY_MS,
 } from './engine.js';
@@ -588,4 +589,13 @@ test('keywords: searches and community paths only, never an ordinary page', () =
   const words = dnrRules(c, now).filter((r) => /r=(Adult%20content|K)&w=Blocked%20word/.test(r.action.redirect?.extensionPath ?? ''));
   assert.ok(words.length > 2);
   assert.ok(words.every((r) => r.condition.requestDomains || r.condition.regexFilter.startsWith('(?:[?&#;]')));
+});
+
+test('domainIn on a big list is fast after the first call (DNS filter per query)', () => {
+  const list = Array.from({ length: 100_000 }, (_, i) => `d${i}.example`);
+  domainIn('warm.up', list);
+  const t = performance.now();
+  for (let i = 0; i < 1000; i++) assert.equal(domainIn(`x${i}.not.listed`, list), false);
+  assert.ok(performance.now() - t < 100, 'about 15 ms per call when the Set was rebuilt each time');
+  assert.equal(domainIn('a.d5.example', list), true);
 });

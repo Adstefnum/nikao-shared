@@ -370,9 +370,13 @@ const re = (src) => {
   return r;
 };
 
+// Array → Set, built once: a new Set of a 100k-domain list on every DNS query took ~15 ms
+// and stalled the desktop DNS filter. Compiled arrays are never changed after compile().
+const domainSets = new WeakMap();
 export function domainIn(host, domains) {
   if (!domains.length) return false;
-  const set = domains instanceof Set ? domains : new Set(domains);
+  let set = domains instanceof Set ? domains : domainSets.get(domains);
+  if (!set) domainSets.set(domains, (set = new Set(domains)));
   let h = host.toLowerCase().replace(/\.$/, '');
   for (;;) {
     if (set.has(h)) return true;
