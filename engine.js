@@ -371,12 +371,16 @@ const re = (src) => {
 };
 
 // Array → Set, built once: a new Set of a 100k-domain list on every DNS query took ~15 ms
-// and stalled the desktop DNS filter. Compiled arrays are never changed after compile().
+// and stalled the desktop DNS filter. Rebuilt when the length changes: useCatalog() adds
+// to catalog arrays (COMMUNITY_HOSTS…) in place, and they only ever grow.
 const domainSets = new WeakMap();
 export function domainIn(host, domains) {
   if (!domains.length) return false;
-  let set = domains instanceof Set ? domains : domainSets.get(domains);
-  if (!set) domainSets.set(domains, (set = new Set(domains)));
+  let set = domains;
+  if (!(domains instanceof Set)) {
+    set = domainSets.get(domains);
+    if (set?.len !== domains.length) domainSets.set(domains, (set = Object.assign(new Set(domains), { len: domains.length })));
+  }
   let h = host.toLowerCase().replace(/\.$/, '');
   for (;;) {
     if (set.has(h)) return true;

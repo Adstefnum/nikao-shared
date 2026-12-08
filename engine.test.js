@@ -598,4 +598,6 @@ test('domainIn on a big list is fast after the first call (DNS filter per query)
   for (let i = 0; i < 1000; i++) assert.equal(domainIn(`x${i}.not.listed`, list), false);
   assert.ok(performance.now() - t < 100, 'about 15 ms per call when the Set was rebuilt each time');
   assert.equal(domainIn('a.d5.example', list), true);
+  list.push('added.example'); // useCatalog() grows catalog arrays in place
+  assert.equal(domainIn('www.added.example', list), true, 'a domain added later still matches');
 });
