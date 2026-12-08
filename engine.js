@@ -396,11 +396,22 @@ export function textHit(r, t) {
   return re(r.text)?.exec(s) ?? re(r.pattern)?.exec(s) ?? null;
 }
 
+/**
+ * The URL with random tokens (session ids, base64: "sC9XCAOp9oSMI00NX3jizz") blanked, so a
+ * keyword can't hit one by chance. A token = 16+ letters and digits mixing upper case, lower
+ * case and digits, in a query value only: never the path (slugs) or a search parameter.
+ */
+const SEARCH_PARAMS = new Set(['q', 'query', 'p', 'search', 'search_query', 'text', 'wd', 'k', 'keyword', 'keywords', 'term']);
+const TOKEN = /[A-Za-z0-9]{16,}/g;
+export const dropTokens = (url) =>
+  String(url).replace(/([?&;])([^=&#]*)=([^&#]*)/g, (all, sep, name, value) =>
+    SEARCH_PARAMS.has(name.toLowerCase()) ? all : `${sep}${name}=${value.replace(TOKEN, (t) => (/[a-z]/.test(t) && /[A-Z]/.test(t) && /\d/.test(t) ? ' ' : t))}`);
+
 /** @returns {null | { rule: string, name: string, why: string }} */
 export function matchUrl(c, url, now = Date.now(), usage) {
   const key = urlKey(url);
   const host = key.split(/[/?#:]/)[0];
-  const text = normText(key);
+  const text = normText(urlKey(dropTokens(url)));
   const freeOfKeywords = KEYWORD_FREE_HOSTS.some((h) => (h.includes('/') ? key.startsWith(h) : host === h));
   for (const r of c.rules) {
     if (!ruleActive(r, now, usage) || allowed(c, r, host, key)) continue;
