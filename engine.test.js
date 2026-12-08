@@ -465,9 +465,9 @@ test('sign-in pages: a keyword inside a random token does not block; site blocks
   const c = compile(defaultPolicy());
   const login = 'https://accounts.google.com/signin/oauth/v3/consent?as=sC9XCAOp9oSMI00NX3xxxFXuigysjUQ2JJezxp&part=AJi8hAMzlewdcHd-6nqOFvuK0IfCP5';
   assert.equal(matchUrl(c, login, now), null);
-  assert.ok(matchUrl(c, 'https://example.com/?t=AJi8hAMzlewdcHd', now), 'other sites still check words');
+  assert.ok(matchUrl(c, 'https://example.com/?q=xxx', now), 'a search on another site still checks words');
   const rules = dnrRules(c, now);
-  assert.ok(rules.filter((r) => r.action.redirect && r.condition.regexFilter && /xxx/.test(r.condition.regexFilter)).every((r) => r.condition.excludedRequestDomains.includes('accounts.google.com')));
+  assert.ok(rules.filter((r) => r.action.redirect && r.condition.regexFilter && !r.condition.requestDomains && /xxx/.test(r.condition.regexFilter)).every((r) => r.condition.excludedRequestDomains.includes('accounts.google.com')));
 });
 
 test('search results guard: adult results close a clean-looking search, normal ones stay', async () => {
@@ -567,12 +567,23 @@ test('AI video maker from an Instagram ad is blocked by DNS, landing page too', 
   assert.equal(matchDomain(c, 'd111111abcdef8.cloudfront.net', now), null);
 });
 
-test('keywords skip random tokens in a URL, not slugs or searches', () => {
-  const c = compile({ ...base(), blocks: [newBlock('K', { keywords: ['jizz'] })] });
+test('keywords: searches and community paths only, never an ordinary page', () => {
+  const c = compile({ ...base(), categories: { adult: true }, blocks: [newBlock('K', { keywords: ['jizz'] })] });
+  // Ordinary sites: a word in the path, a card title or a token is not a search.
+  assert.equal(matchUrl(c, 'https://trello.com/c/AbC123xy/42-couples-retreat-booty-camp-planning', now), null);
   assert.equal(matchUrl(c, 'https://mail.example.com/u/0?token=AFQjCNHjizz8Kq2LmP0xYz', now), null);
-  assert.ok(matchUrl(c, 'https://example.com/free-jizz-videos', now));
+  assert.equal(matchUrl(c, 'https://example.com/free-jizz-videos', now), null);
+  // Searches, anywhere.
   assert.ok(matchUrl(c, 'https://www.google.com/search?q=jizz', now));
-  assert.ok(matchUrl(c, 'https://example.com/v/jizz2024hdvideosfree', now), 'one case: a slug, still checked');
-  assert.ok(matchUrl(c, 'https://www.google.com/search?q=JizzVideos2024Free', now), 'a search is never a token');
-  assert.ok(matchUrl(c, 'https://example.com/v/JizzVideos2024Free', now), 'the path is never a token');
+  assert.ok(matchUrl(c, 'https://www.youtube.com/results?search_query=hot+nude+pics', now));
+  assert.ok(matchUrl(c, 'https://example.com/search/jizz', now));
+  assert.ok(matchUrl(c, 'https://trello.com/search?q=porn', now));
+  // Community paths and adult host names still count.
+  assert.ok(matchUrl(c, 'https://www.reddit.com/r/gonewild/', now));
+  assert.ok(matchUrl(c, 'https://free-porn-tube.example/', now));
+  // Network rules: words only in a search (or a community site), main frame only.
+  const words = dnrRules(c, now).filter((r) => /r=(Adult%20content|K)&w=Blocked%20word/.test(r.action.redirect?.extensionPath ?? ''));
+  assert.ok(words.length > 2);
+  assert.ok(words.every((r) => r.condition.resourceTypes.join() === 'main_frame'));
+  assert.ok(words.every((r) => r.condition.requestDomains || r.condition.regexFilter.startsWith('(?:[?&#;]')));
 });

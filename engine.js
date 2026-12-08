@@ -5,7 +5,7 @@
 // The compiled form uses only regex syntax valid in both JS and Java, because the
 // Android services (Kotlin) consume the same JSON.
 
-import { KEYWORD_FREE_HOSTS, RESULT_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, KNOWN_APPS, LIST_PRESETS, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, DOH_RESOLVERS, UPSTREAMS } from './lists.js';
+import { COMMUNITY_HOSTS, KEYWORD_FREE_HOSTS, RESULT_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, KNOWN_APPS, LIST_PRESETS, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, DOH_RESOLVERS, UPSTREAMS } from './lists.js';
 
 /**
  * @typedef {{ days: number[], start: string, end: string }} Window  days: 0=Sun..6=Sat, "HH:MM"
@@ -35,7 +35,7 @@ import { KEYWORD_FREE_HOSTS, RESULT_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, CATE
  * it in with useCatalog(), so new sites, words, apps and browser ids reach phones,
  * computers and routers with a relay deploy instead of an app release.
  */
-export const CATALOG = { KNOWN_APPS, KEYWORD_FREE_HOSTS, RESULT_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, UPSTREAMS, LIST_PRESETS };
+export const CATALOG = { KNOWN_APPS, COMMUNITY_HOSTS, KEYWORD_FREE_HOSTS, RESULT_GUARD, CATEGORIES, CATEGORY_LISTS, INSTALL_GUARD, ANDROID_BROWSERS, ANDROID_GUARD, SAFE_SEARCH, SAFE_SEARCH_LOCK, YOUTUBE_HOSTS, UPSTREAMS, LIST_PRESETS };
 
 /**
  * Admin-managed lists for everyone, kept in the relay's redis and served with the
@@ -297,8 +297,10 @@ export function compile(policy, extra = {}) {
       blockAll: !!src.blockAll,
       domains: [...new Set(sites.filter((s) => s.domain).map((s) => s.domain))],
       url: join(sites.filter((s) => s.re).map((s) => s.re)),
-      // Keywords hit anywhere: URL (incl. search queries), typed text, page titles.
+      // Keywords hit in searches: search URLs (searchText), typed searches, search results.
       text: join([...kw, ...words]),
+      // Guards (SafeSearch switch "safe=off", install guard ".apk") check the whole URL instead.
+      wholeUrl: id.startsWith('guard:'),
       // Raw regex terms from the catalog (e.g. "steamy … scenes" with words between). Kept
       // apart from `text` so enforcers that split `text` on "|" (DNR, Safari) stay correct.
       pattern: join((src.patterns ?? []).map((p) => `(?:${p})`)),
@@ -396,22 +398,29 @@ export function textHit(r, t) {
   return re(r.text)?.exec(s) ?? re(r.pattern)?.exec(s) ?? null;
 }
 
+/** Query parameters that carry what someone searched for ("?q=", YouTube "?search_query="). */
+export const SEARCH_PARAMS = ['q', 'query', 'p', 'search', 'search_query', 'text', 'wd', 'k', 'keyword', 'keywords', 'term'];
+const SEARCH_SET = new Set(SEARCH_PARAMS);
 /**
- * The URL with random tokens (session ids, base64: "sC9XCAOp9oSMI00NX3jizz") blanked, so a
- * keyword can't hit one by chance. A token = 16+ letters and digits mixing upper case, lower
- * case and digits, in a query value only: never the path (slugs) or a search parameter.
+ * What a URL searches for: its search parameter values and a "/search/<words>" path. Keywords
+ * check only this (and the host): an ordinary page with an adult word in its path, a title or a
+ * random token ("jizz" in a sign-in link) is not a search and must not close or report.
  */
-const SEARCH_PARAMS = new Set(['q', 'query', 'p', 'search', 'search_query', 'text', 'wd', 'k', 'keyword', 'keywords', 'term']);
-const TOKEN = /[A-Za-z0-9]{16,}/g;
-export const dropTokens = (url) =>
-  String(url).replace(/([?&;])([^=&#]*)=([^&#]*)/g, (all, sep, name, value) =>
-    SEARCH_PARAMS.has(name.toLowerCase()) ? all : `${sep}${name}=${value.replace(TOKEN, (t) => (/[a-z]/.test(t) && /[A-Z]/.test(t) && /\d/.test(t) ? ' ' : t))}`);
+export function searchText(url) {
+  const s = String(url);
+  const parts = [...s.matchAll(/[?&#;]([^=&#;]*)=([^&#;]*)/g)].filter((m) => SEARCH_SET.has(m[1].toLowerCase())).map((m) => m[2]);
+  const path = /\/search\/([^?#]*)/i.exec(s);
+  if (path) parts.push(path[1]);
+  return parts.join(' ');
+}
 
 /** @returns {null | { rule: string, name: string, why: string }} */
 export function matchUrl(c, url, now = Date.now(), usage) {
   const key = urlKey(url);
   const host = key.split(/[/?#:]/)[0];
-  const text = normText(urlKey(dropTokens(url)));
+  const search = normText(`${host} ${searchText(url)}`);
+  const whole = normText(key);
+  const community = domainIn(host, COMMUNITY_HOSTS);
   const freeOfKeywords = KEYWORD_FREE_HOSTS.some((h) => (h.includes('/') ? key.startsWith(h) : host === h));
   for (const r of c.rules) {
     if (!ruleActive(r, now, usage) || allowed(c, r, host, key)) continue;
@@ -419,7 +428,7 @@ export function matchUrl(c, url, now = Date.now(), usage) {
     if (domainIn(host, r.domains)) return hit(r, host);
     if (re(r.url)?.test(key)) return hit(r, 'Blocked page');
     if (freeOfKeywords) continue;
-    const m = textHit(r, text);
+    const m = textHit(r, r.wholeUrl || community ? whole : search);
     if (m) return hit(r, `Keyword "${m[0]}"`);
   }
   return null;
@@ -617,6 +626,9 @@ const lockStrength = (l, now) =>
 // Joins regex alternatives into rules of at most `max` characters: Chrome allows 1000 regex rules and
 // rejects one that compiles past its memory limit, so short words share a rule and long patterns don't.
 // ponytail: 300 chars stays under the limit seen so far (rules of 435 passed); isRegexSupported() is the real check.
+/** Network-rule form of searchText(): a search parameter value or a "/search/" path, up to the word. */
+const IN_SEARCH = `(?:[?&#;](?:${SEARCH_PARAMS.join('|')})=[^&#;]*|/search/[^?#]*)`;
+
 function pack(terms, max = 300) {
   const out = [];
   let cur = '';
@@ -650,9 +662,13 @@ export function dnrRules(c, now = Date.now(), usage) {
     const terms = (r.text ? r.text.split(/(?<!\\)\|/) : []).map(sep);
     // Sign-in hosts are left out of word rules (random tokens in their URLs); path ones go to matchUrl only.
     const words = { ...except, excludedRequestDomains: [...(except.excludedRequestDomains ?? []), ...KEYWORD_FREE_HOSTS.filter((h) => !h.includes('/'))] };
-    for (const g of pack(terms)) add(2, go(r, 'Blocked word'), { regexFilter: g, isUrlFilterCaseSensitive: false, ...words });
+    // Words count in a search only (searchText): the page itself, never an embedded frame.
+    for (const g of pack(terms)) {
+      add(2, go(r, 'Blocked word'), { regexFilter: r.wholeUrl ? g : `${IN_SEARCH}(?:${g})`, isUrlFilterCaseSensitive: false, ...words, resourceTypes: ['main_frame'] });
+      if (!r.wholeUrl) add(2, go(r, 'Blocked word'), { regexFilter: g, isUrlFilterCaseSensitive: false, ...except, requestDomains: COMMUNITY_HOSTS, resourceTypes: ['main_frame'] });
+    }
     // Raw patterns may contain "|" inside groups: one rule each, never split.
-    for (const p of r.patterns ?? []) add(2, go(r, 'Blocked word'), { regexFilter: sep(p), isUrlFilterCaseSensitive: false, ...words });
+    for (const p of r.patterns ?? []) add(2, go(r, 'Blocked word'), { regexFilter: r.wholeUrl ? sep(p) : `${IN_SEARCH}(?:${sep(p)})`, isUrlFilterCaseSensitive: false, ...words, resourceTypes: ['main_frame'] });
     // Exception phrases ("chicken breasts") pass the network rules; the navigation check
     // (matchUrl, which removes them first) still blocks a URL with another blocked word.
     if (r.except) for (const t of r.except.split(/(?<!\\)\|/)) okPhrases.add(sep(t));

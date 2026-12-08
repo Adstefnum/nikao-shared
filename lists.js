@@ -844,6 +844,10 @@ export const LIST_PRESETS = [
 
 // Sign-in pages: their URLs carry long random tokens ("...MzcHd-6nq...") that can contain a short
 // keyword by chance. They show no content to search, so keywords don't apply there (site blocks still do).
+// Sites where a path names a community ("reddit.com/r/<sub>", "t.me/<channel>"): keywords check
+// the whole address there. Everywhere else they check searches only (engine.js searchText).
+export const COMMUNITY_HOSTS = ['reddit.com', 'redd.it', 'x.com', 'twitter.com', 'tumblr.com', 't.me', 'telegram.me'];
+
 export const KEYWORD_FREE_HOSTS = [
   'accounts.google.com', 'accounts.youtube.com', 'myaccount.google.com', 'login.microsoftonline.com', 'login.live.com',
   'login.microsoft.com', 'appleid.apple.com', 'idmsa.apple.com', 'login.yahoo.com', 'auth.openai.com', 'id.atlassian.com',
