@@ -128,6 +128,8 @@ const DRAWN_DOMAINS = [
   'coomer.su', 'coomer.party', 'f95zone.to', 'lewdzone.com', 'nutaku.net', 'nutaku.com', 'dlsite.com', 'hentaiheroes.com', 'erogames.com',
   'gamcore.com', 'kimochi.info', 'mangadistrict.com', 'hentaimanga.me', 'manytoon.com', 'manhwahentai.me', 'hiperdex.com', 'webtoonxyz.com',
   'pornhwa.com', 'toonkor.com', 'lezhin.com', 'toomics.com', 'tappytoon.com', 'bomtoon.com', 'undress.app', 'undress.ai', 'nudify.online',
+  // AI "uncensored video" maker seen in Instagram ads (2026-11), and its free-host landing page.
+  'reels.pink', 'dfexsjr1w5mn4.cloudfront.net',
   'clothoff.io', 'deepnude.com', 'pornpen.ai', 'promptchan.ai', 'candy.ai', 'crushon.ai', 'spicychat.ai', 'janitorai.com', 'muah.ai',
   'sfmcompile.club', 'sfmlab.com', 'iwara.tv', 'newgrounds.com/portal/view/*adult*', 'pixiv.net/*r-18*', 'twitter.com/*nsfw*',
 ];
@@ -737,6 +739,25 @@ export const ANDROID_GUARD = {
   // confession to the partner ("I looked at porn again") never closes the chat.
   labelApps: ['com.whatsapp', 'com.whatsapp.w4b', 'org.thoughtcrime.securesms', 'com.facebook.orca', 'com.viber.voip'],
   nsfwLabels: '(?<![\\w+])18\\+|\\b(nsfw|over 18|age[- ]restricted|mature content|adult content|sensitive (content|media)|contains? sensitive|may contain sensitive|explicit content|graphic content|nudity|this (channel|group|community|server) (is|may be|contains?) (nsfw|for adults|sensitive)|age-gated|you must be 18)\\b',
+  // Free-host page check (engine.js pageHit, FilterVpn.kt PageCheck). Sites on free hosts get a
+  // new address for each ad, so no list keeps up. Before a subdomain of these hosts resolves, the
+  // phone gets its home page and looks for these words in the raw HTML. `min` different words are
+  // needed, so one word in a normal page (a news story about deepfakes) does not block it.
+  pageCheck: {
+    hosts: [
+      'vercel.app', 'netlify.app', 'pages.dev', 'workers.dev', 'github.io', 'web.app', 'firebaseapp.com', 'onrender.com',
+      'herokuapp.com', 'glitch.me', 'replit.app', 'repl.co', 'fly.dev', 'up.railway.app', 'surge.sh', 'framer.website',
+      'framer.app', 'webflow.io', 'wixsite.com', 'carrd.co', 'cloudfront.net', 'amplifyapp.com', 'azurewebsites.net',
+      'azurestaticapps.net', 'appspot.com', 'lovable.app', 'ngrok-free.app', 'trycloudflare.com',
+    ],
+    words: [
+      'porn', 'porno', 'nude', 'nudes', 'nudity', 'naked', 'nsfw', 'xxx', 'hentai', '18+', 'undress', 'undressing', 'undresser',
+      'nudify', 'nudifier', 'deepnude', 'clothoff', 'clothes remover', 'clothing remover', 'remove clothes', 'cloth off',
+      'sex video', 'sex chat', 'sexcam', 'sex cam', 'erotic', 'erotica', 'onlyfans', 'uncensored', 'boobs', 'tits', 'pussy',
+      'blowjob', 'milf',
+    ],
+    min: 2,
+  },
 };
 
 /**

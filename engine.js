@@ -488,6 +488,22 @@ export function markerHit(markers, nodes) {
   return null;
 }
 
+/** A subdomain of a free host in ANDROID_GUARD.pageCheck (the bare host itself is not checked). */
+export const pageCheckHost = (host, pc = ANDROID_GUARD.pageCheck) => pc.hosts.some((s) => host.endsWith('.' + s));
+
+/**
+ * Free-host page check on a page's raw HTML: the different pageCheck words found as whole
+ * words, when there are at least `min`, else null. Same logic as PageCheck.hit() in FilterVpn.kt.
+ * ponytail: raw HTML, no tag stripping; inline scripts and meta tags hold the words of script-only pages.
+ */
+export function pageHit(html, pc = ANDROID_GUARD.pageCheck) {
+  const esc = pc.words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(${esc.join('|')})(?![\\p{L}\\p{N}])`, 'gu');
+  const t = String(html).slice(0, 512 * 1024).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+  const found = new Set(Array.from(t.matchAll(re), (m) => m[1]));
+  return found.size >= pc.min ? [...found] : null;
+}
+
 // ---------------------------------------------------------------- bulk import
 
 /**

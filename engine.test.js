@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addToMyList, applyEdit, blockSuggestions, compile, defaultPolicy, frozenRule, loosenings, matchApp, matchDomain, matchText, matchTitle, matchUrl,
-  dnrRules, installWindow, listUrls, markerHit, newBlock, parseBulk, parseSite, ruleActive, settle, SELF_DELAY_MS,
+  dnrRules, installWindow, listUrls, markerHit, newBlock, pageCheckHost, pageHit, parseBulk, parseSite, ruleActive, settle, SELF_DELAY_MS,
 } from './engine.js';
 
 // Wed 2026-11-04 22:30 local
@@ -532,4 +532,37 @@ test('"Block something": a name, a website or a word goes into the own list with
   const c = compile(next);
   assert.ok(matchApp(c, 'org.telegram.messenger') && matchDomain(c, 'example.com') && matchDomain(c, 't.me'));
   assert.equal(addToMyList(next, tg).blocks[0].apps.length, next.blocks[0].apps.length); // no doubles
+});
+
+test('free-host page check: subdomains of free hosts only', () => {
+  assert.ok(pageCheckHost('abc123.vercel.app'));
+  assert.ok(pageCheckHost('d1a2b3c4.cloudfront.net'));
+  assert.ok(!pageCheckHost('vercel.app'));
+  assert.ok(!pageCheckHost('myvercel.app'));
+  assert.ok(!pageCheckHost('example.com'));
+});
+
+test('free-host page check: two different strong words in the HTML block the page', () => {
+  const ad = '<html><head><title>AI Undress – free</title><meta name="description" content="Upload any photo, get nudes in seconds. 18+ only"></head><body><div id="root"></div></body></html>';
+  assert.deepEqual(pageHit(ad)?.sort(), ['18+', 'nudes', 'undress']);
+  // Text a script page builds only in JavaScript still counts: the raw HTML holds it.
+  assert.ok(pageHit('<script>window.__DATA__={"h":"Nudify app","s":"NSFW results"}</script>'));
+  // Accents don't hide a word.
+  assert.ok(pageHit('<p>Núde photos, naked AI</p>'));
+});
+
+test('free-host page check: normal pages stay open', () => {
+  assert.equal(pageHit('<h1>My portfolio</h1><p>React, Next.js and Vercel. Contact me.</p>'), null);
+  // One word alone is not enough (a news story).
+  assert.equal(pageHit('<p>Lawmakers move to ban deepfake nude apps.</p>'), null);
+  // Whole words only: "Titsworth", "pornography" law text, "118+" and "xxxl" do not count.
+  assert.equal(pageHit('<p>Dr. Titsworth sells shirts in size XXXL; 118+ stores; pornography law review</p>'), null);
+  assert.equal(pageHit(''), null);
+});
+
+test('AI video maker from an Instagram ad is blocked by DNS, landing page too', () => {
+  const c = compile({ ...base(), categories: { adult: true } });
+  assert.ok(matchDomain(c, 'reels.pink', now));
+  assert.ok(matchDomain(c, 'dfexsjr1w5mn4.cloudfront.net', now));
+  assert.equal(matchDomain(c, 'd111111abcdef8.cloudfront.net', now), null);
 });
