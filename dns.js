@@ -58,6 +58,9 @@ export function blockedAnswer(q) {
   return respond(q, end, 3, []);
 }
 
+/** SERVFAIL for q: tells the client to try again now instead of waiting out its timeout. */
+export const servfail = (q) => respond(q, question(q).end, 2, []);
+
 export function buildQuery(host, type) {
   const labels = host.split('.').map((l) => Buffer.concat([Buffer.from([l.length]), Buffer.from(l, 'ascii')]));
   const head = Buffer.alloc(12);

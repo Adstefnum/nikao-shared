@@ -30,12 +30,12 @@ export const YOUTUBE_HOSTS = ['www.youtube.com', 'm.youtube.com', 'youtubei.goog
 
 /** DNS upstreams. All are DoH so the ISP sees nothing; `ip` is the plain-DNS fallback. */
 export const UPSTREAMS = {
-  'cloudflare-family': { name: 'Cloudflare Family (adult + malware)', doh: 'https://family.cloudflare-dns.com/dns-query', ip: '1.1.1.3' },
-  'cloudflare-security': { name: 'Cloudflare Security (malware only)', doh: 'https://security.cloudflare-dns.com/dns-query', ip: '1.1.1.2' },
-  'cleanbrowsing-adult': { name: 'CleanBrowsing Adult', doh: 'https://doh.cleanbrowsing.org/doh/adult-filter/', ip: '185.228.168.10' },
-  'cleanbrowsing-family': { name: 'CleanBrowsing Family (adult + VPN/proxy + mixed)', doh: 'https://doh.cleanbrowsing.org/doh/family-filter/', ip: '185.228.168.168' },
-  'adguard-family': { name: 'AdGuard Family', doh: 'https://family.adguard-dns.com/dns-query', ip: '94.140.14.15' },
-  'opendns-familyshield': { name: 'OpenDNS FamilyShield', doh: 'https://doh.familyshield.opendns.com/dns-query', ip: '208.67.222.123' },
+  'cloudflare-family': { name: 'Cloudflare Family (adult + malware)', doh: 'https://family.cloudflare-dns.com/dns-query', ip: '1.1.1.3', ip2: '1.0.0.3' },
+  'cloudflare-security': { name: 'Cloudflare Security (malware only)', doh: 'https://security.cloudflare-dns.com/dns-query', ip: '1.1.1.2', ip2: '1.0.0.2' },
+  'cleanbrowsing-adult': { name: 'CleanBrowsing Adult', doh: 'https://doh.cleanbrowsing.org/doh/adult-filter/', ip: '185.228.168.10', ip2: '185.228.169.11' },
+  'cleanbrowsing-family': { name: 'CleanBrowsing Family (adult + VPN/proxy + mixed)', doh: 'https://doh.cleanbrowsing.org/doh/family-filter/', ip: '185.228.168.168', ip2: '185.228.169.168' },
+  'adguard-family': { name: 'AdGuard Family', doh: 'https://family.adguard-dns.com/dns-query', ip: '94.140.14.15', ip2: '94.140.15.16' },
+  'opendns-familyshield': { name: 'OpenDNS FamilyShield', doh: 'https://doh.familyshield.opendns.com/dns-query', ip: '208.67.222.123', ip2: '208.67.220.123' },
 };
 
 /** Public DoH/DoT resolvers. Browsers can use them to skip our DNS filter. */

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, defaultPolicy } from './engine.js';
-import { buildQuery, filterQuery, question, records } from './dns.js';
+import { buildQuery, filterQuery, question, records, servfail } from './dns.js';
 
 const c = compile({ ...defaultPolicy(), categories: { adult: true } });
 const fakeUpstream = async (q) => {
@@ -37,4 +37,13 @@ test('normal domains are forwarded', async () => {
   const r = await filterQuery(buildQuery('example.org', 1), c, fakeUpstream);
   assert.equal(r.blocked, null);
   assert.deepEqual([...records(r.answer)[0][1]], [1, 2, 3, 4]);
+});
+
+test('servfail answers the same question with rcode 2 and no records', () => {
+  const q = buildQuery('example.org', 1);
+  const r = servfail(q);
+  assert.equal(r.readUInt16BE(0), q.readUInt16BE(0));
+  assert.equal(r[3] & 0x0f, 2);
+  assert.equal(question(r).name, 'example.org');
+  assert.deepEqual(records(r), []);
 });
