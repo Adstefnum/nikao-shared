@@ -515,3 +515,11 @@ test('korean and other composed scripts still match after accents are stripped',
   assert.ok(matchUrl(c, 'https://www.google.com/search?q=' + encodeURIComponent('야동')), 'korean');
   assert.equal(normText('núde'), 'nude', 'accents still go');
 });
+
+test('keywords skip random tokens in a URL, not slugs or searches', () => {
+  const c = compile({ ...base(), blocks: [newBlock('K', { keywords: ['jizz'] })] });
+  assert.equal(matchUrl(c, 'https://mail.example.com/u/0?token=AFQjCNHjizz8Kq2LmP0xYz', now), null);
+  assert.ok(matchUrl(c, 'https://example.com/free-jizz-videos', now));
+  assert.ok(matchUrl(c, 'https://www.google.com/search?q=jizz', now));
+  assert.ok(matchUrl(c, 'https://example.com/v/jizz2024hdvideosfree', now), 'one case: a slug, still checked');
+});
