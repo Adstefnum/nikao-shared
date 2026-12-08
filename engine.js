@@ -399,7 +399,7 @@ export function textHit(r, t) {
 }
 
 /** Query parameters that carry what someone searched for ("?q=", YouTube "?search_query="). */
-export const SEARCH_PARAMS = ['q', 'query', 'p', 'search', 'search_query', 'text', 'wd', 'k', 'keyword', 'keywords', 'term'];
+export const SEARCH_PARAMS = ['q', 'oq', 'as_q', 'as_epq', 'as_oq', 'as_eq', 'query', 'p', 'search', 'search_query', 'text', 'wd', 'k', 'keyword', 'keywords', 'term'];
 const SEARCH_SET = new Set(SEARCH_PARAMS);
 /**
  * What a URL searches for: its search parameter values and a "/search/<words>" path. Keywords
@@ -408,7 +408,9 @@ const SEARCH_SET = new Set(SEARCH_PARAMS);
  */
 export function searchText(url) {
   const s = String(url);
-  const parts = [...s.matchAll(/[?&#;]([^=&#;]*)=([^&#;]*)/g)].filter((m) => SEARCH_SET.has(m[1].toLowerCase())).map((m) => m[2]);
+  // Names decoded first: "%71=porn" is "q=porn" to the server.
+  const name = (n) => { try { return decodeURIComponent(n).toLowerCase(); } catch { return n.toLowerCase(); } };
+  const parts = [...s.matchAll(/[?&#;]([^=&#;]*)=([^&#;]*)/g)].filter((m) => SEARCH_SET.has(name(m[1]))).map((m) => m[2]);
   const path = /\/search\/([^?#]*)/i.exec(s);
   if (path) parts.push(path[1]);
   return parts.join(' ');
@@ -627,7 +629,8 @@ const lockStrength = (l, now) =>
 // rejects one that compiles past its memory limit, so short words share a rule and long patterns don't.
 // ponytail: 300 chars stays under the limit seen so far (rules of 435 passed); isRegexSupported() is the real check.
 /** Network-rule form of searchText(): a search parameter value or a "/search/" path, up to the word. */
-const IN_SEARCH = `(?:[?&#;](?:${SEARCH_PARAMS.join('|')})=[^&#;]*|/search/[^?#]*)`;
+// A parameter name with a percent sign ("%71=") is let through to the word: such names are only ever a trick.
+const IN_SEARCH = `(?:[?&#;](?:${SEARCH_PARAMS.join('|')}|[^=&#;]*%[^=&#;]*)=[^&#;]*|/search/[^?#]*)`;
 
 function pack(terms, max = 300) {
   const out = [];
@@ -662,13 +665,13 @@ export function dnrRules(c, now = Date.now(), usage) {
     const terms = (r.text ? r.text.split(/(?<!\\)\|/) : []).map(sep);
     // Sign-in hosts are left out of word rules (random tokens in their URLs); path ones go to matchUrl only.
     const words = { ...except, excludedRequestDomains: [...(except.excludedRequestDomains ?? []), ...KEYWORD_FREE_HOSTS.filter((h) => !h.includes('/'))] };
-    // Words count in a search only (searchText): the page itself, never an embedded frame.
+    // Words count in a search only (searchText), in a page or an embedded frame.
     for (const g of pack(terms)) {
-      add(2, go(r, 'Blocked word'), { regexFilter: r.wholeUrl ? g : `${IN_SEARCH}(?:${g})`, isUrlFilterCaseSensitive: false, ...words, resourceTypes: ['main_frame'] });
-      if (!r.wholeUrl) add(2, go(r, 'Blocked word'), { regexFilter: g, isUrlFilterCaseSensitive: false, ...except, requestDomains: COMMUNITY_HOSTS, resourceTypes: ['main_frame'] });
+      add(2, go(r, 'Blocked word'), { regexFilter: r.wholeUrl ? g : `${IN_SEARCH}(?:${g})`, isUrlFilterCaseSensitive: false, ...words });
+      if (!r.wholeUrl) add(2, go(r, 'Blocked word'), { regexFilter: g, isUrlFilterCaseSensitive: false, ...except, requestDomains: COMMUNITY_HOSTS });
     }
     // Raw patterns may contain "|" inside groups: one rule each, never split.
-    for (const p of r.patterns ?? []) add(2, go(r, 'Blocked word'), { regexFilter: r.wholeUrl ? sep(p) : `${IN_SEARCH}(?:${sep(p)})`, isUrlFilterCaseSensitive: false, ...words, resourceTypes: ['main_frame'] });
+    for (const p of r.patterns ?? []) add(2, go(r, 'Blocked word'), { regexFilter: r.wholeUrl ? sep(p) : `${IN_SEARCH}(?:${sep(p)})`, isUrlFilterCaseSensitive: false, ...words });
     // Exception phrases ("chicken breasts") pass the network rules; the navigation check
     // (matchUrl, which removes them first) still blocks a URL with another blocked word.
     if (r.except) for (const t of r.except.split(/(?<!\\)\|/)) okPhrases.add(sep(t));

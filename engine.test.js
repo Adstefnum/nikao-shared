@@ -581,9 +581,11 @@ test('keywords: searches and community paths only, never an ordinary page', () =
   // Community paths and adult host names still count.
   assert.ok(matchUrl(c, 'https://www.reddit.com/r/gonewild/', now));
   assert.ok(matchUrl(c, 'https://free-porn-tube.example/', now));
-  // Network rules: words only in a search (or a community site), main frame only.
+  // A hidden search: an encoded parameter name, Google's other search fields.
+  assert.ok(matchUrl(c, 'https://www.google.com/search?%71=jizz', now));
+  assert.ok(matchUrl(c, 'https://www.google.com/search?as_q=jizz', now));
+  // Network rules: words only in a search (or a community site).
   const words = dnrRules(c, now).filter((r) => /r=(Adult%20content|K)&w=Blocked%20word/.test(r.action.redirect?.extensionPath ?? ''));
   assert.ok(words.length > 2);
-  assert.ok(words.every((r) => r.condition.resourceTypes.join() === 'main_frame'));
   assert.ok(words.every((r) => r.condition.requestDomains || r.condition.regexFilter.startsWith('(?:[?&#;]')));
 });
