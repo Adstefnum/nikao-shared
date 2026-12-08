@@ -373,9 +373,13 @@ export function textHit(r, t) {
 /**
  * The URL with random tokens (session ids, base64: "sC9XCAOp9oSMI00NX3jizz") blanked, so a
  * keyword can't hit one by chance. A token = 16+ letters and digits mixing upper case, lower
- * case and digits; slugs and search words are one case, so they stay.
+ * case and digits, in a query value only: never the path (slugs) or a search parameter.
  */
-export const dropTokens = (url) => String(url).replace(/[A-Za-z0-9]{16,}/g, (t) => (/[a-z]/.test(t) && /[A-Z]/.test(t) && /\d/.test(t) ? ' ' : t));
+const SEARCH_PARAMS = new Set(['q', 'query', 'p', 'search', 'search_query', 'text', 'wd', 'k', 'keyword', 'keywords', 'term']);
+const TOKEN = /[A-Za-z0-9]{16,}/g;
+export const dropTokens = (url) =>
+  String(url).replace(/([?&;])([^=&#]*)=([^&#]*)/g, (all, sep, name, value) =>
+    SEARCH_PARAMS.has(name.toLowerCase()) ? all : `${sep}${name}=${value.replace(TOKEN, (t) => (/[a-z]/.test(t) && /[A-Z]/.test(t) && /\d/.test(t) ? ' ' : t))}`);
 
 /** @returns {null | { rule: string, name: string, why: string }} */
 export function matchUrl(c, url, now = Date.now(), usage) {

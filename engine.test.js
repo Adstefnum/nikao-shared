@@ -522,4 +522,6 @@ test('keywords skip random tokens in a URL, not slugs or searches', () => {
   assert.ok(matchUrl(c, 'https://example.com/free-jizz-videos', now));
   assert.ok(matchUrl(c, 'https://www.google.com/search?q=jizz', now));
   assert.ok(matchUrl(c, 'https://example.com/v/jizz2024hdvideosfree', now), 'one case: a slug, still checked');
+  assert.ok(matchUrl(c, 'https://www.google.com/search?q=JizzVideos2024Free', now), 'a search is never a token');
+  assert.ok(matchUrl(c, 'https://example.com/v/JizzVideos2024Free', now), 'the path is never a token');
 });
