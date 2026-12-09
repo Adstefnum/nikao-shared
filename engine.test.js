@@ -47,6 +47,8 @@ test('DNS layer sees hosts: domains, keyword hosts, blockAll with allowlist', ()
   assert.ok(matchDomain(c2, 'free-porn-site.net', now), 'keyword in host');
   assert.ok(matchDomain(c2, 'anything.xxx', now), '.xxx TLD');
   assert.equal(matchDomain(c2, 'proxy.golang.org', now), null);
+  for (const h of ['redseries.net', 'www.redseries.to', 'yellowmovies.com', 'bluemovie.com']) assert.ok(matchDomain(c2, h, now), h);
+  assert.equal(matchDomain(c2, 'redzone.com', now), null, 'colour + word sites stay open unless listed');
 });
 
 test('schedules, crossing midnight, quick block timer, pause, allowance', () => {

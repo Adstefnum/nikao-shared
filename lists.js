@@ -167,6 +167,14 @@ const ADULT_EXTRA_DOMAINS = [
   // A site with a number in its name that Cloudflare Family does not flag. The other numbers are a guess (mirrors);
   // plain hosts so that DNS-only devices block them too.
   ...Array.from({ length: 99 }, (_, i) => `ydking${i + 1}.com`),
+  // redseries.net: Cloudflare Family does not flag it; every TLD in case of mirrors. The rest came from a sweep of
+  // {colour}{series|cinema|movies|arena|tv|flix|film|stream|hub|zone|show}.{tld}: page scan or a family-DNS flag.
+  // Most of those hosts are ordinary sites (redzone.com, greenhub.org), so they are listed one by one, never as a pattern.
+  ...['net', 'com', 'org', 'tv', 'to', 'cc', 'xyz', 'me', 'io', 'live'].map((t) => `redseries.${t}`),
+  'yellowmovies.com', 'bluemovie.com', 'bluemovie.net', 'blackhub.net', 'blackmovie.com', 'blackmovies.com', 'bluemovie.cc',
+  'bluemovies.com', 'blueseries.cc', 'goldmovies.xyz', 'goldshows.com', 'goldstream.org', 'greencinema.org', 'greyfilm.org',
+  'pinkfilm.cc', 'pinkflix.cc', 'pinkmovies.com', 'pinkshow.com', 'pinkshow.net', 'pinktv.live', 'pinktv.org', 'redflix.cc',
+  'redflix.me', 'redhub.com', 'redhub.live', 'redmovies.org', 'redtv.cc', 'yellowflix.com',
   'lovehoney.com', 'lovehoney.co.uk', 'adameve.com', 'annsummers.com', 'edenfantasys.com', 'babeland.com', 'lelo.com', 'womanizer.com',
   'bellesa.co', 'noodlemagazine.com', 'wikifeet.com', 'wikifeetx.com', 'feetfinder.com', 'fanvue.com', 'fapello.su', 'thotslife.com',
   'hotscope.tv', 'celebjihad.com', 'thefappening.pro', 'aznude.com', 'mrskin.com', 'cfake.com', 'nudecelebsforfree.com', 'ancensored.com',
