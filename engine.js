@@ -407,7 +407,7 @@ export function textHit(r, t) {
 }
 
 /** Query parameters that carry what someone searched for ("?q=", YouTube "?search_query="). */
-export const SEARCH_PARAMS = ['q', 'oq', 'as_q', 'as_epq', 'as_oq', 'as_eq', 'query', 'p', 'search', 'search_query', 'text', 'wd', 'k', 'keyword', 'keywords', 'term'];
+export const SEARCH_PARAMS = ['q', 'oq', 'as_q', 'as_epq', 'as_oq', 'as_eq', 'query', 'p', 'search', 'search_query', 'text', 'wd', 'k', 'keyword', 'keywords', 'term', 's'];
 const SEARCH_SET = new Set(SEARCH_PARAMS);
 /**
  * What a URL searches for: its search parameter values and a "/search/<words>" path. Keywords

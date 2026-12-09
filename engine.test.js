@@ -585,6 +585,8 @@ test('keywords: searches and community paths only, never an ordinary page', () =
   // A hidden search: an encoded parameter name, Google's other search fields.
   assert.ok(matchUrl(c, 'https://www.google.com/search?%71=jizz', now));
   assert.ok(matchUrl(c, 'https://www.google.com/search?as_q=jizz', now));
+  // WordPress search (?s=), e.g. sound-effect sites.
+  assert.ok(matchUrl(c, 'https://www.zapsplat.com/?s=jizz', now));
   // Network rules: words only in a search (or a community site).
   const words = dnrRules(c, now).filter((r) => /r=(Adult%20content|K)&w=Blocked%20word/.test(r.action.redirect?.extensionPath ?? ''));
   assert.ok(words.length > 2);

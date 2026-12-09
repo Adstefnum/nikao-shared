@@ -2,7 +2,7 @@
 // LockService/Tracker.kt and the iOS shield keep the same rules). A "try" is any block
 // hit; hits within 60 s of the last counted try are the same try, so one page load
 // with many blocked requests counts once. From the 2nd try of the day the block screen
-// shows "Call <partner> now"; on the 3rd the relay WhatsApps the partner.
+// shows "Call <partner> now"; on every try the relay WhatsApps the partner.
 export const COLLAPSE_MS = 60_000;
 export const CALL_FROM = 2;
 
